@@ -46,7 +46,7 @@
 3. 按 **同步變更（Sync Changes）** 上傳到 GitHub。
 4. 約 1 分鐘後，GitHub Pages 會自動更新線上網站。
 
-> 改了網站檔案後，記得把 `sw.js` 裡的 `const VERSION = 'v4';` 加一（例如改成 `'v5'`），
+> 改了網站檔案後，記得把 `sw.js` 裡的 `const VERSION = 'v5';` 加一（例如改成 `'v5'`），
 > 已安裝成 App 的使用者才會拿到新版。
 
 ### 4.（進階・選用）在 VS Code 直接更新 Google Apps Script
