@@ -1,0 +1,5 @@
+# clasp（個人的 Apps Script 設定，不上傳）
+.clasp.json
+.clasprc.json
+node_modules/
+.DS_Store

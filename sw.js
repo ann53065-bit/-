@@ -4,11 +4,13 @@
  * - CDN（Tailwind、Lucide、Three.js、字型、圖片）：先用快取、背景更新
  * 每次修改網站檔案後，請把 VERSION 加一，舊快取會自動清除。
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `jianhe-${VERSION}`;
 const PRECACHE = [
   './',
   './index.html',
+  './order.html',
+  './config.js',
   './manifest.webmanifest',
   './images/hero-poster.jpg',
   './icons/icon-192.png',
@@ -35,12 +37,20 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (!url.protocol.startsWith('http')) return;
 
-  // 頁面導覽：網路優先
-  if (req.mode === 'navigate') {
+  // 訂單 API（Google Apps Script）：永遠直接連線，不快取，才能查到最新狀態
+  if (/(^|\.)script\.google(usercontent)?\.com$/.test(url.hostname)) return;
+
+  // 頁面導覽與設定檔：網路優先，離線時改用快取（依頁面路徑，忽略 ?no= 等參數）
+  if (req.mode === 'navigate' || (url.origin === location.origin && url.pathname.endsWith('/config.js'))) {
+    const key = url.origin + url.pathname;
     event.respondWith(
       fetch(req)
-        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })
-        .catch(() => caches.match('./index.html'))
+        .then(res => {
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(key, { ignoreSearch: true })
+          .then(hit => hit || caches.match('./index.html')))
     );
     return;
   }
