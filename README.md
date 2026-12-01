@@ -16,16 +16,29 @@
 
 ## 在 VS Code 上使用
 
-### 1. 第一次設定（只要做一次）
+### 1. 匯入 VS Code（只要做一次，兩種方法選一種）
+
+**方法 A：下載 ZIP（最簡單，只想在電腦上看、改看看）**
+
+1. 安裝 [VS Code](https://code.visualstudio.com/)。
+2. 打開 <https://github.com/ann53065-bit/-> → 綠色 **Code** 按鈕 → **Download ZIP**。
+3. 把下載的 ZIP **解壓縮**（Windows：對檔案按右鍵 →「全部解壓縮」；Mac：點兩下）。
+4. 打開 VS Code → 上方選單 **檔案 → 開啟資料夾**（File → Open Folder）→ 選剛解壓縮的資料夾
+   （裡面要直接看得到 `index.html`）。
+5. 如果問「**是否信任此資料夾的作者？**」→ 按 **是，我信任作者**。
+6. 右下角會跳出「**是否要安裝建議的擴充功能？**」→ 按 **安裝**（會安裝 **Live Server**）。
+
+> ZIP 方式改完的檔案**不會**自動回到 GitHub 網站上。要讓修改上線，請用方法 B。
+
+**方法 B：用 Git 下載（要把修改上傳到網站時用這個）**
 
 1. 安裝 [VS Code](https://code.visualstudio.com/) 與 [Git](https://git-scm.com/downloads)。
 2. 打開 VS Code → 按 `Ctrl + Shift + P`（Mac：`⌘ + Shift + P`）→ 輸入 **Git: Clone** → 貼上：
    ```
    https://github.com/ann53065-bit/-.git
    ```
-   選一個資料夾存放 → 按「開啟」。
-3. VS Code 右下角會跳出「**是否要安裝建議的擴充功能？**」→ 按 **安裝**。
-   （會安裝 **Live Server**，用來在本機預覽網站）
+   選一個資料夾存放 → 按「開啟」。第一次會要求登入 GitHub，依畫面登入即可。
+3. 右下角會跳出「**是否要安裝建議的擴充功能？**」→ 按 **安裝**（會安裝 **Live Server**）。
 
 ### 2. 在本機預覽網站
 
@@ -39,14 +52,14 @@
 
 > 💡 本機預覽一樣會把訂單送到正式的 Google 試算表。測試時請在姓名寫「測試」，之後到試算表刪除即可。
 
-### 3. 修改後上傳到網站
+### 3. 修改後上傳到網站（方法 B）
 
 1. 點左側的 **原始檔控制**（分叉圖示，或 `Ctrl + Shift + G`）。
 2. 在訊息框輸入這次改了什麼（例如：`調整菜單價格`）→ 按 **✓ 提交（Commit）**。
 3. 按 **同步變更（Sync Changes）** 上傳到 GitHub。
 4. 約 1 分鐘後，GitHub Pages 會自動更新線上網站。
 
-> 改了網站檔案後，記得把 `sw.js` 裡的 `const VERSION = 'v5';` 加一（例如改成 `'v5'`），
+> 改了網站檔案後，記得把 `sw.js` 裡的 `VERSION` 加一（例如 `'v5'` 改成 `'v6'`），
 > 已安裝成 App 的使用者才會拿到新版。
 
 ### 4.（進階・選用）在 VS Code 直接更新 Google Apps Script
