@@ -62,7 +62,11 @@ const STORES = {
 };
 
 const MODES = { dinein: '內用', takeout: '外帶', delivery: '宅配' };
-const STATUSES = ['待處理', '製作中', '可取餐', '已出貨', '已完成', '已取消'];
+// 訂單狀態：已收到 → 製作中 → 可取餐 → 已完成（另保留「已取消」給取消的訂單）
+const STATUSES = ['已收到', '製作中', '可取餐', '已完成', '已取消'];
+// 舊版狀態名稱自動對應到新名稱
+const LEGACY_STATUS = { '待處理': '已收到', '已出貨': '可取餐' };
+const normStatus_ = s => LEGACY_STATUS[s] || s || '已收到';
 
 const SHEET = {
   ORDERS: '訂單',
@@ -136,21 +140,61 @@ function doGet(e) {
   }
 
   // 查詢訂單狀態：需同時提供訂單編號與手機，避免他人亂查
-  const phone = normPhone_(p.phone || '');
+  try {
+    return json_(lookupOrder_(String(p.orderNo).trim().toUpperCase(), normPhone_(p.phone || '')));
+  } catch (err) {
+    const isUser = err && err.userMessage;
+    if (!isUser) console.error(err);
+    return json_({ ok: false, error: isUser ? err.userMessage : '系統忙碌中，請稍後再試' });
+  }
+}
+
+function lookupOrder_(orderNo, phone) {
+  if (!/^JH\d{6}-\d{3,4}$/.test(orderNo)) throw userError_('訂單編號格式不正確，例如 JH261127-001');
+  if (!/^09\d{8}$/.test(phone)) throw userError_('請輸入下單時填寫的手機號碼');
+
+  // 防止有人用大量手機號碼亂試：同一張訂單 10 分鐘內最多查 30 次
+  const cache = CacheService.getScriptCache();
+  const key = 'q_' + orderNo;
+  const n = Number(cache.get(key) || 0);
+  if (n >= 30) throw userError_('查詢次數過多，請稍後再試');
+  cache.put(key, String(n + 1), 600);
+
   const sh = sheet_(SHEET.ORDERS);
   const last = sh.getLastRow();
-  if (last < 2) return json_({ ok: false, error: '查無此訂單' });
-  const rows = sh.getRange(2, 1, last - 1, ORDER_HEADERS.length).getValues();
-  const row = rows.find(r => String(r[COL['訂單編號'] - 1]) === String(p.orderNo) &&
+  const rows = last < 2 ? [] : sh.getRange(2, 1, last - 1, ORDER_HEADERS.length).getValues();
+  const row = rows.find(r => String(r[COL['訂單編號'] - 1]) === orderNo &&
                              normPhone_(String(r[COL['手機'] - 1])) === phone);
-  if (!row) return json_({ ok: false, error: '查無此訂單' });
-  return json_({
+  if (!row) throw userError_('查無此訂單，請確認訂單編號與手機號碼');
+  const v = h => row[COL[h] - 1];
+
+  const it = sheet_(SHEET.ITEMS);
+  const itLast = it.getLastRow();
+  const items = (itLast < 2 ? [] : it.getRange(2, 1, itLast - 1, ITEM_HEADERS.length).getValues())
+    .filter(r => String(r[0]) === orderNo)
+    .map(r => ({ id: r[2], name: r[3], price: Number(r[4]) || 0, qty: Number(r[5]) || 0, amount: Number(r[6]) || 0 }));
+
+  return {
     ok: true,
-    orderNo: row[COL['訂單編號'] - 1],
-    status: row[COL['狀態'] - 1],
-    mode: row[COL['取餐方式'] - 1],
-    total: row[COL['應付總額'] - 1]
-  });
+    orderNo: orderNo,
+    status: normStatus_(v('狀態')),
+    mode: v('取餐方式'),
+    store: v('門市'),
+    time: v('預計時間'),
+    createdAt: fmtTime_(v('下單時間')),
+    updatedAt: fmtTime_(v('狀態更新時間') || v('下單時間')),
+    items: items,
+    subtotal: Number(v('商品小計')) || 0,
+    shipping: Number(v('運費')) || 0,
+    total: Number(v('應付總額')) || 0,
+    checkedAt: now_().text
+  };
+}
+
+function fmtTime_(d) {
+  if (!d) return '';
+  if (Object.prototype.toString.call(d) !== '[object Date]') return String(d);
+  return Utilities.formatDate(d, CONFIG.TIMEZONE, 'yyyy/MM/dd HH:mm');
 }
 
 /* ============================================================
@@ -235,7 +279,7 @@ function saveOrder_(o) {
 
   const orders = sheet_(SHEET.ORDERS);
   orders.appendRow([
-    orderNo, t.date, '待處理', MODES[o.mode], safe_(o.name), "'" + o.phone, o.store, safe_(o.time),
+    orderNo, t.date, '已收到', MODES[o.mode], safe_(o.name), "'" + o.phone, o.store, safe_(o.time),
     safe_(o.address), safe_(o.note), safe_(summary), count, o.subtotal, o.shipping, o.total,
     t.date, safe_(o.page)
   ]);
@@ -335,8 +379,14 @@ function buildSheets_() {
   // 狀態下拉選單與顏色
   const statusRange = o.getRange(2, COL['狀態'], maxRows - 1, 1);
   statusRange.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(false).build());
-  const colors = { '待處理': ['#fde2cc', '#9a3c08'], '製作中': ['#fff1c2', '#7a5a00'], '可取餐': ['#d6f0d8', '#1d6b2c'],
-                   '已出貨': ['#d7e7f7', '#1f4f82'], '已完成': ['#e6e0d8', '#4e3020'], '已取消': ['#eeeeee', '#888888'] };
+  const colors = { '已收到': ['#fde2cc', '#9a3c08'], '製作中': ['#fff1c2', '#7a5a00'], '可取餐': ['#d6f0d8', '#1d6b2c'],
+                   '已完成': ['#e6e0d8', '#4e3020'], '已取消': ['#eeeeee', '#888888'] };
+  // 舊狀態名稱（待處理、已出貨）轉成新名稱
+  const last = o.getLastRow();
+  if (last >= 2) {
+    const cells = o.getRange(2, COL['狀態'], last - 1, 1);
+    cells.setValues(cells.getValues().map(r => [r[0] ? normStatus_(r[0]) : r[0]]));
+  }
   const rules = STATUSES.map(s => SpreadsheetApp.newConditionalFormatRule()
     .whenTextEqualTo(s).setBackground(colors[s][0]).setFontColor(colors[s][1]).setRanges([statusRange]).build());
   o.setConditionalFormatRules(rules);
@@ -403,7 +453,7 @@ function sendTodayReport() {
   const revenue = valid.reduce((s, r) => s + Number(r[COL['應付總額'] - 1] || 0), 0);
   const byMode = {};
   valid.forEach(r => { const m = r[COL['取餐方式'] - 1]; byMode[m] = (byMode[m] || 0) + 1; });
-  const pending = rows.filter(r => r[COL['狀態'] - 1] === '待處理').length;
+  const pending = rows.filter(r => normStatus_(r[COL['狀態'] - 1]) === '已收到').length;
 
   const body = [
     today + ' 營收報表',
@@ -411,7 +461,7 @@ function sendTodayReport() {
     '有效訂單：' + valid.length + ' 筆（已取消 ' + (rows.length - valid.length) + ' 筆）',
     '營收：NT$' + revenue.toLocaleString(),
     '取餐方式：' + (Object.keys(byMode).map(k => k + ' ' + byMode[k] + ' 筆').join('、') || '—'),
-    '尚待處理：' + pending + ' 筆',
+    '已收到但尚未製作：' + pending + ' 筆',
     '',
     '試算表：' + ss_().getUrl()
   ].join('\n');

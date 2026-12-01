@@ -153,6 +153,7 @@
         <li><a href="#gifts"     class="nav-link hover:text-ember-300">冷凍禮盒</a></li>
         <li><a href="#locations" class="nav-link hover:text-ember-300">門市據點</a></li>
         <li><a href="#contact"   class="nav-link hover:text-ember-300">聯絡我們</a></li>
+        <li><a href="order.html" class="nav-link hover:text-ember-300">訂單查詢</a></li>
       </ul>
     </nav>
 
@@ -178,6 +179,7 @@
       <li><a href="#gifts"     class="m-link block rounded-lg px-3 py-3 hover:bg-rice-100">冷凍禮盒</a></li>
       <li><a href="#locations" class="m-link block rounded-lg px-3 py-3 hover:bg-rice-100">門市據點</a></li>
       <li><a href="#contact"   class="m-link block rounded-lg px-3 py-3 hover:bg-rice-100">聯絡我們</a></li>
+      <li><a href="order.html" class="block rounded-lg px-3 py-3 hover:bg-rice-100">訂單查詢</a></li>
       <li class="pt-2"><a href="#menu" class="m-link block rounded-full bg-ember-500 py-3 text-center font-medium text-white">立即點餐</a></li>
     </ul>
   </div>
@@ -523,6 +525,7 @@
         <li><a href="#gifts" class="hover:text-ember-300">冷凍禮盒</a></li>
         <li><a href="#locations" class="hover:text-ember-300">門市據點</a></li>
         <li><a href="#faq" class="hover:text-ember-300">常見問題</a></li>
+        <li><a href="order.html" class="hover:text-ember-300">訂單查詢</a></li>
       </ul>
     </div>
 
@@ -667,7 +670,11 @@
       <h2 class="mt-6 font-serif text-3xl font-bold">訂單已建立！</h2>
       <p class="mt-3 text-wood-500">訂單編號 <span id="orderNo" class="font-bold text-wood-800"></span></p>
       <p id="orderMsg" class="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-wood-500"></p>
-      <button type="button" data-close-modal class="mt-8 rounded-full bg-wood-800 px-10 py-3.5 font-medium text-rice-50 transition hover:bg-wood-700">繼續逛逛</button>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a id="trackLink" href="order.html" class="hidden inline-flex items-center justify-center gap-2 rounded-full bg-ember-500 px-8 py-3.5 font-medium text-white transition hover:bg-ember-600">
+          <i data-lucide="clipboard-list" class="h-5 w-5"></i> 查詢訂單狀態</a>
+        <button type="button" data-close-modal class="rounded-full bg-wood-800 px-10 py-3.5 font-medium text-rice-50 transition hover:bg-wood-700">繼續逛逛</button>
+      </div>
     </div>
   </div>
 </div>
@@ -698,6 +705,7 @@
 <!-- Toast -->
 <div id="toastWrap" class="pointer-events-none fixed inset-x-0 top-20 z-[70] flex flex-col items-center gap-2 px-4"></div>
 
+<script src="config.js"></script>
 <script>
 /* =========================================================
    0. 共用工具
@@ -775,9 +783,7 @@ const FAQS = [
 
 const SHIPPING_FEE = 150, FREE_SHIPPING = 1500;
 
-/* 訂單 API：Google Apps Script 網頁應用程式網址（部署方式見 gas/README.md）
-   留空時為「模擬結帳」，訂單不會送出 */
-const ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbwhAHntxCJk8Cofc4NxFvICE8A2LV7BlhOB3qtdYUGPUmt79b8QcJoGi-cC2pGQp8PJFQ/exec';
+/* 訂單 API 網址設定在 config.js（ORDER_API_URL） */
 
 /* =========================================================
    2. Header：捲動變色 & 手機選單
@@ -1268,6 +1274,14 @@ form.addEventListener('submit', async e => {
 
   $('#orderNo').textContent = orderNo;
   $('#orderMsg').textContent = msg;
+  const trackLink = $('#trackLink');
+  if (ORDER_API_URL) {
+    rememberOrder(orderNo, payload.phone);
+    trackLink.href = 'order.html?no=' + encodeURIComponent(orderNo);
+    trackLink.classList.remove('hidden');
+  } else {
+    trackLink.classList.add('hidden');
+  }
   form.classList.add('hidden');
   $('#orderSuccess').classList.remove('hidden');
   refreshIcons();

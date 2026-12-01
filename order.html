@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>訂單查詢｜煎和鍋貼 JIANHE</title>
+  <meta name="description" content="輸入訂單編號與手機號碼，查詢煎和鍋貼訂單的品項、金額與最新製作狀態。">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#3b2418">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="煎和鍋貼">
+
+  <!-- 字型、Tailwind、圖示（與首頁相同） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            wood:  { 50:'#f7f1ea', 100:'#ecdccb', 300:'#b98e6a', 500:'#7a4f32', 700:'#4e3020', 800:'#3b2418', 900:'#2a1911' },
+            ember: { 300:'#f6b27a', 400:'#f0924c', 500:'#e5762b', 600:'#c95f1c' },
+            rice:  { 50:'#fdfaf5', 100:'#f8f1e6', 200:'#efe4d2' }
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', 'serif'],
+            sans:  ['"Noto Sans TC"', 'system-ui', 'sans-serif']
+          },
+          boxShadow: { soft: '0 12px 40px -12px rgba(59,36,24,.25)' }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body { -webkit-font-smoothing: antialiased; }
+    .fade-in { animation: fadeIn .4s ease both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .pulse-ring { animation: pulseRing 1.8s ease-out infinite; }
+    @keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(229,118,43,.45); } 100% { box-shadow: 0 0 0 14px rgba(229,118,43,0); } }
+    @media (prefers-reduced-motion: reduce) { .pulse-ring, .fade-in { animation: none; } }
+  </style>
+</head>
+<body class="min-h-screen bg-rice-50 font-sans text-wood-800">
+
+<!-- 頁首 -->
+<header class="bg-wood-800 text-rice-50">
+  <div class="mx-auto flex h-[68px] max-w-3xl items-center justify-between px-5">
+    <a href="./" class="flex items-center gap-3" aria-label="回到煎和鍋貼首頁">
+      <span class="grid h-10 w-10 place-items-center rounded-full bg-ember-500 shadow-soft">
+        <svg viewBox="0 0 40 40" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M7 25c3-9 23-9 26 0"/><path d="M7 25c6 4 20 4 26 0"/><path d="M14 19l2 3M20 17.5v3.5M26 19l-2 3"/>
+        </svg>
+      </span>
+      <span class="leading-tight">
+        <span class="block font-serif text-xl font-bold tracking-wider">煎和鍋貼</span>
+        <span class="block text-[10px] tracking-[.35em] text-rice-100/80">JIANHE POTSTICKER</span>
+      </span>
+    </a>
+    <a href="./#menu" class="inline-flex items-center gap-1.5 rounded-full border border-rice-50/30 px-4 py-2 text-sm transition hover:bg-rice-50 hover:text-wood-800">
+      <i data-lucide="utensils" class="h-4 w-4"></i> 繼續點餐
+    </a>
+  </div>
+</header>
+
+<main class="mx-auto max-w-3xl px-5 pb-20 pt-10 md:pt-14">
+  <p class="text-sm font-medium tracking-[.35em] text-ember-500">ORDER STATUS</p>
+  <h1 class="mt-2 font-serif text-3xl font-bold md:text-4xl">訂單查詢</h1>
+  <p class="mt-3 text-wood-500">輸入訂單編號與下單時填寫的手機號碼，即可查看品項、金額與最新製作狀態。</p>
+
+  <!-- 查詢表單 -->
+  <form id="lookupForm" class="mt-8 rounded-[24px] bg-white p-5 shadow-soft md:p-6" novalidate>
+    <div class="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <div>
+        <label for="qNo" class="mb-1.5 block text-sm font-medium">訂單編號</label>
+        <input id="qNo" name="no" type="text" autocomplete="off" autocapitalize="characters" placeholder="例：JH261127-001"
+               class="w-full rounded-xl border border-wood-100 bg-rice-50 px-4 py-3 uppercase tracking-wide focus:border-ember-400 focus:outline-none focus:ring-2 focus:ring-ember-300/40">
+      </div>
+      <div>
+        <label for="qPhone" class="mb-1.5 block text-sm font-medium">手機號碼</label>
+        <input id="qPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0912345678"
+               class="w-full rounded-xl border border-wood-100 bg-rice-50 px-4 py-3 focus:border-ember-400 focus:outline-none focus:ring-2 focus:ring-ember-300/40">
+      </div>
+      <button id="lookupBtn" type="submit" class="inline-flex items-center justify-center gap-2 rounded-full bg-ember-500 px-7 py-3.5 font-medium text-white transition hover:bg-ember-600 disabled:cursor-wait disabled:opacity-70">
+        <i data-lucide="search" class="h-5 w-5"></i> 查詢
+      </button>
+    </div>
+    <p id="formMsg" class="mt-3 hidden text-sm text-red-600" role="alert"></p>
+
+    <!-- 這台裝置最近的訂單 -->
+    <div id="myOrdersWrap" class="mt-5 hidden border-t border-wood-100 pt-4">
+      <p class="text-xs text-wood-300">這台裝置最近的訂單</p>
+      <div id="myOrders" class="mt-2 flex flex-wrap gap-2"></div>
+    </div>
+  </form>
+
+  <!-- 查詢結果 -->
+  <section id="result" class="mt-8 hidden" aria-live="polite"></section>
+
+  <p id="notReady" class="mt-8 hidden rounded-2xl bg-wood-50 p-5 text-sm text-wood-500">訂單查詢尚未啟用，請直接來電門市詢問訂單狀態。</p>
+</main>
+
+<!-- 提示訊息 -->
+<div id="toastWrap" class="pointer-events-none fixed inset-x-0 top-5 z-50 flex flex-col items-center gap-2 px-4"></div>
+
+<script src="config.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const money = n => 'NT$' + Number(n || 0).toLocaleString('zh-TW');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const refreshIcons = () => window.lucide && lucide.createIcons();
+
+/* 四個狀態步驟；宅配訂單第三步顯示為「已出貨」 */
+const STEPS = [
+  { key: '已收到', icon: 'clipboard-check', desc: '我們已收到你的訂單，即將開始準備。' },
+  { key: '製作中', icon: 'flame',           desc: '師傅正在現包現煎，請稍候。' },
+  { key: '可取餐', icon: 'bell-ring',       desc: '餐點已完成，請至門市取餐，出示訂單編號即可。',
+    delivery: { label: '已出貨', icon: 'truck', desc: '冷凍禮盒已出貨，請留意物流通知。' } },
+  { key: '已完成', icon: 'circle-check-big', desc: '訂單已完成，謝謝你的支持，歡迎再來！' }
+];
+
+let current = null;   // 目前顯示的訂單 { no, phone, data }
+let loading = false;
+
+function toast(text, icon = 'check') {
+  const el = document.createElement('div');
+  el.className = 'pointer-events-auto flex items-center gap-3 rounded-full bg-wood-800 px-5 py-3 text-sm text-rice-50 shadow-soft fade-in';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<i data-lucide="${icon}" class="h-4 w-4 text-ember-300"></i><span></span>`;
+  el.querySelector('span').textContent = text;
+  $('#toastWrap').appendChild(el); refreshIcons();
+  setTimeout(() => el.remove(), 2600);
+}
+
+function showFormMsg(text) {
+  $('#formMsg').textContent = text || '';
+  $('#formMsg').classList.toggle('hidden', !text);
+}
+
+async function fetchOrder(no, phone) {
+  if (!navigator.onLine) throw new Error('目前沒有網路連線，請連線後再查詢');
+  const url = `${ORDER_API_URL}?orderNo=${encodeURIComponent(no)}&phone=${encodeURIComponent(phone)}&t=${Date.now()}`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '查詢失敗，請稍後再試');
+    return data;
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error('連線逾時，請稍後再試');
+    if (err instanceof TypeError || err instanceof SyntaxError) throw new Error('無法連線到訂單系統，請稍後再試');
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function lookup(no, phone, { isRefresh = false } = {}) {
+  if (loading) return;
+  no = String(no).trim().toUpperCase();
+  phone = String(phone).replace(/\D/g, '');
+  if (!/^JH\d{6}-\d{3,4}$/.test(no)) return showFormMsg('請輸入正確的訂單編號，例如 JH261127-001');
+  if (!/^09\d{8}$/.test(phone)) return showFormMsg('請輸入下單時填寫的 09 開頭手機號碼');
+  showFormMsg('');
+  setLoading(true, isRefresh);
+  try {
+    const data = await fetchOrder(no, phone);
+    data.status = ({ '待處理': '已收到', '已出貨': '可取餐' })[data.status] || data.status || '已收到'; // 舊版狀態名稱
+    const prev = current && current.no === no ? current.data.status : null;
+    current = { no, phone, data };
+    render(data, !isRefresh);
+    rememberOrder(no, phone); renderMyOrders();
+    history.replaceState(null, '', '?no=' + encodeURIComponent(no));
+    if (isRefresh) toast(prev && prev !== data.status ? `狀態已更新為「${displayLabel(data.status, data.mode)}」` : '已是最新狀態', prev && prev !== data.status ? 'bell-ring' : 'refresh-cw');
+  } catch (err) {
+    if (isRefresh) toast(err.message, 'alert-circle');
+    else { showFormMsg(err.message); $('#result').classList.add('hidden'); }
+  } finally {
+    setLoading(false, isRefresh);
+  }
+}
+
+function setLoading(on, isRefresh) {
+  loading = on;
+  const btn = isRefresh ? $('#refreshBtn') : $('#lookupBtn');
+  if (!btn) return;
+  btn.disabled = on;
+  const icon = btn.querySelector('svg, i');
+  if (icon) icon.classList.toggle('animate-spin', on);
+  if (!isRefresh) btn.lastChild.textContent = on ? ' 查詢中…' : ' 查詢';
+}
+
+const isDelivery = mode => mode === '宅配';
+const displayLabel = (status, mode) => {
+  const step = STEPS.find(s => s.key === status);
+  return step && step.delivery && isDelivery(mode) ? step.delivery.label : status;
+};
+
+function render(d, animate = true) {
+  const cancelled = d.status === '已取消';
+  const idx = Math.max(0, STEPS.findIndex(s => s.key === d.status));
+  const steps = STEPS.map(s => (s.delivery && isDelivery(d.mode)) ? { ...s, ...s.delivery, key: s.key } : { ...s, label: s.key });
+  const where = isDelivery(d.mode) ? '冷凍宅配' : [d.mode, d.store, d.time && `預計 ${d.time}`].filter(Boolean).join('・');
+
+  const stepper = cancelled ? `
+    <div class="flex items-center gap-3 rounded-2xl bg-wood-50 p-4 text-wood-500">
+      <i data-lucide="circle-x" class="h-6 w-6 shrink-0"></i>
+      <p>此訂單已取消。如有疑問，請來電門市洽詢。</p>
+    </div>` : `
+    <ol class="relative grid grid-cols-4 gap-2" aria-label="訂單進度">
+      <div class="absolute left-[12.5%] right-[12.5%] top-6 h-1 rounded-full bg-wood-100" aria-hidden="true">
+        <div class="h-full rounded-full bg-ember-500 transition-all duration-700" style="width:${idx / (STEPS.length - 1) * 100}%"></div>
+      </div>
+      ${steps.map((s, i) => {
+        const state = i < idx ? 'done' : i === idx ? 'now' : 'todo';
+        const circle = state === 'todo' ? 'bg-white text-wood-300 ring-2 ring-wood-100'
+                     : state === 'now' ? 'bg-ember-500 text-white pulse-ring'
+                     : 'bg-ember-500 text-white';
+        return `<li class="relative flex flex-col items-center text-center" ${state === 'now' ? 'aria-current="step"' : ''}>
+          <span class="grid h-12 w-12 place-items-center rounded-full ${circle}">
+            <i data-lucide="${state === 'done' ? 'check' : s.icon}" class="h-5 w-5"></i>
+          </span>
+          <span class="mt-2 text-sm ${state === 'todo' ? 'text-wood-300' : 'font-bold text-wood-800'}">${esc(s.label)}</span>
+        </li>`;
+      }).join('')}
+    </ol>
+    <p class="mt-6 rounded-2xl bg-ember-500/10 p-4 text-sm leading-relaxed text-wood-700">
+      <span class="font-bold text-ember-600">${esc(steps[idx].label)}｜</span>${esc(steps[idx].desc)}
+    </p>`;
+
+  const items = (d.items || []).map(i => `
+    <div class="flex items-start justify-between gap-3 py-3">
+      <div class="min-w-0">
+        <p class="font-medium">${esc(i.name)}</p>
+        <p class="text-xs text-wood-300">${money(i.price)} × ${esc(i.qty)}</p>
+      </div>
+      <span class="shrink-0 font-medium">${money(i.amount)}</span>
+    </div>`).join('') || '<p class="py-3 text-sm text-wood-300">查無品項明細</p>';
+
+  $('#result').innerHTML = `
+    <div class="${animate ? 'fade-in ' : ''}overflow-hidden rounded-[24px] bg-white shadow-soft">
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b border-wood-100 p-5 md:p-6">
+        <div>
+          <p class="text-xs tracking-[.25em] text-wood-300">訂單編號</p>
+          <p class="mt-1 font-serif text-2xl font-bold tracking-wide">${esc(d.orderNo)}</p>
+          <p class="mt-1 text-sm text-wood-500">${esc(where)}</p>
+        </div>
+        <button id="refreshBtn" type="button" class="inline-flex items-center gap-2 rounded-full border-2 border-ember-500 px-5 py-2.5 text-sm font-medium text-ember-600 transition hover:bg-ember-500 hover:text-white disabled:cursor-wait disabled:opacity-60">
+          <i data-lucide="refresh-cw" class="h-4 w-4"></i> 重新查詢
+        </button>
+      </div>
+
+      <div class="p-5 md:p-6">${stepper}</div>
+
+      <dl class="grid gap-3 border-y border-wood-100 bg-rice-50 px-5 py-4 text-sm sm:grid-cols-3 md:px-6">
+        <div><dt class="text-xs text-wood-300">目前狀態</dt><dd class="mt-0.5 font-bold ${cancelled ? 'text-wood-500' : 'text-ember-600'}">${esc(displayLabel(d.status, d.mode))}</dd></div>
+        <div><dt class="text-xs text-wood-300">狀態更新時間</dt><dd class="mt-0.5 font-medium">${esc(d.updatedAt || '—')}</dd></div>
+        <div><dt class="text-xs text-wood-300">下單時間</dt><dd class="mt-0.5 font-medium">${esc(d.createdAt || '—')}</dd></div>
+      </dl>
+
+      <div class="px-5 md:px-6">
+        <h2 class="pt-5 font-bold">訂購品項</h2>
+        <div class="divide-y divide-wood-100">${items}</div>
+      </div>
+
+      <div class="mx-5 mb-5 mt-2 space-y-1.5 rounded-2xl bg-wood-50 p-4 text-sm md:mx-6 md:mb-6">
+        <div class="flex justify-between"><span>商品小計</span><span>${money(d.subtotal)}</span></div>
+        <div class="flex justify-between"><span>運費</span><span>${isDelivery(d.mode) ? (d.shipping ? money(d.shipping) : '免運') : '—'}</span></div>
+        <div class="flex items-baseline justify-between border-t border-wood-100 pt-2">
+          <span class="font-bold">應付總額</span><span class="font-serif text-2xl font-bold text-ember-600">${money(d.total)}</span>
+        </div>
+      </div>
+    </div>
+    <p class="mt-3 text-center text-xs text-wood-300">最後查詢：${esc(d.checkedAt || new Date().toLocaleString('zh-TW'))}　狀態若有變動，請按「重新查詢」</p>`;
+  $('#result').classList.remove('hidden');
+  $('#refreshBtn').addEventListener('click', () => current && lookup(current.no, current.phone, { isRefresh: true }));
+  refreshIcons();
+}
+
+function renderMyOrders() {
+  const list = loadMyOrders();
+  $('#myOrdersWrap').classList.toggle('hidden', !list.length);
+  $('#myOrders').innerHTML = list.map(o => `
+    <button type="button" data-no="${esc(o.no)}" class="rounded-full border border-wood-100 bg-rice-50 px-3.5 py-1.5 text-sm transition hover:border-ember-400 hover:text-ember-600">${esc(o.no)}</button>`).join('');
+}
+$('#myOrders').addEventListener('click', e => {
+  const b = e.target.closest('[data-no]'); if (!b) return;
+  const o = loadMyOrders().find(x => x.no === b.dataset.no); if (!o) return;
+  $('#qNo').value = o.no; $('#qPhone').value = o.phone;
+  lookup(o.no, o.phone);
+});
+
+$('#lookupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  lookup($('#qNo').value, $('#qPhone').value);
+});
+
+/* 初始化：網址帶 ?no= 時自動帶入；這台裝置記得手機就直接查詢 */
+(function init() {
+  refreshIcons();
+  renderMyOrders();
+  if (!ORDER_API_URL) {
+    $('#lookupForm').classList.add('hidden'); $('#notReady').classList.remove('hidden');
+    return;
+  }
+  const no = (new URLSearchParams(location.search).get('no') || '').toUpperCase();
+  if (!no) return;
+  $('#qNo').value = no;
+  const saved = loadMyOrders().find(o => o.no === no);
+  if (saved) { $('#qPhone').value = saved.phone; lookup(no, saved.phone); }
+  else $('#qPhone').focus();
+})();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
