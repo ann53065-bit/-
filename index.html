@@ -767,9 +767,9 @@ const GIFTS = [
 GIFTS.forEach(g => PRODUCTS.push({ ...g, cat:'gift', unit:'盒', spicy:0, tags:[] }));
 
 const STORES = [
-  { id:'flagship', name:'旗艦店', area:'大安區', address:'台北市大安區忠孝東路四段 100 號', phone:'(02) 2700-1001', hours:[['週一至週五','11:00 – 21:00'],['週六、週日','10:30 – 21:30']], note:'提供內用座位 48 席', delivery:['Uber Eats','foodpanda'] },
-  { id:'xinyi',    name:'信義店', area:'信義區', address:'台北市信義區松仁路 58 號 1 樓',   phone:'(02) 2700-1002', hours:[['週一至週日','11:00 – 21:00']], note:'鄰近捷運市政府站', delivery:['Uber Eats','foodpanda'] },
-  { id:'banqiao',  name:'板橋店', area:'新北市', address:'新北市板橋區文化路一段 188 號',   phone:'(02) 2700-1003', hours:[['週二至週日','11:00 – 20:30'],['週一','公休']], note:'外帶專門店', delivery:['foodpanda'] }
+  { id:'flagship', name:'旗艦店', area:'大安區', address:'台北市大安區忠孝東路四段 100 號', phone:'(02) 2700-1001', hours:[['週一至週日','11:00 – 20:00']], note:'提供內用座位 48 席', delivery:['Uber Eats','foodpanda'] },
+  { id:'xinyi',    name:'信義店', area:'信義區', address:'台北市信義區松仁路 58 號 1 樓',   phone:'(02) 2700-1002', hours:[['週一至週日','11:00 – 20:00']], note:'鄰近捷運市政府站', delivery:['Uber Eats','foodpanda'] },
+  { id:'banqiao',  name:'板橋店', area:'新北市', address:'新北市板橋區文化路一段 188 號',   phone:'(02) 2700-1003', hours:[['週二至週日','11:00 – 20:00'],['週一','公休']], note:'外帶專門店', delivery:['foodpanda'] }
 ];
 
 const FAQS = [
@@ -1119,7 +1119,7 @@ function buildTimeSlots() {
   t.setMinutes(Math.ceil(t.getMinutes() / 15) * 15, 0, 0);
   for (let i = 0; i < 16; i++) {
     const d = new Date(t.getTime() + i * 15 * 60000);
-    if (d.getHours() >= 21 || d.getDate() !== now.getDate()) break;
+    if (d.getHours() >= 20 || d.getDate() !== now.getDate()) break;
     if (d.getHours() < 11) continue;
     const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
     slots.push(`${hh}:${mm}`);
