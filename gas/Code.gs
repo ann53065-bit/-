@@ -180,7 +180,7 @@ function lookupOrder_(orderNo, phone) {
     status: normStatus_(v('狀態')),
     mode: v('取餐方式'),
     store: v('門市'),
-    time: v('預計時間'),
+    time: fmtClock_(v('預計時間')),
     createdAt: fmtTime_(v('下單時間')),
     updatedAt: fmtTime_(v('狀態更新時間') || v('下單時間')),
     items: items,
@@ -189,6 +189,13 @@ function lookupOrder_(orderNo, phone) {
     total: Number(v('應付總額')) || 0,
     checkedAt: now_().text
   };
+}
+
+// 「預計時間」若被試算表轉成時間值，轉回 HH:mm 文字
+function fmtClock_(v) {
+  if (Object.prototype.toString.call(v) !== '[object Date]') return String(v || '').replace(/^'/, '');
+  const mins = (v.getUTCHours() * 60 + v.getUTCMinutes() + 8 * 60) % 1440; // 台灣時間 UTC+8
+  return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
 }
 
 function fmtTime_(d) {
@@ -279,7 +286,7 @@ function saveOrder_(o) {
 
   const orders = sheet_(SHEET.ORDERS);
   orders.appendRow([
-    orderNo, t.date, '已收到', MODES[o.mode], safe_(o.name), "'" + o.phone, o.store, safe_(o.time),
+    orderNo, t.date, '已收到', MODES[o.mode], safe_(o.name), "'" + o.phone, o.store, o.time ? "'" + o.time : '',
     safe_(o.address), safe_(o.note), safe_(summary), count, o.subtotal, o.shipping, o.total,
     t.date, safe_(o.page)
   ]);

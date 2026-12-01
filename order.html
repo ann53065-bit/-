@@ -201,6 +201,13 @@ function setLoading(on, isRefresh) {
 }
 
 const isDelivery = mode => mode === '宅配';
+// 試算表會把「11:00」自動轉成時間值（例：1899-12-30T03:00:00.000Z），在這裡轉回「11:00」
+function fmtPickupTime(t) {
+  const m = /^1899-12-3[01]T(\d\d):(\d\d)/.exec(String(t || ''));
+  if (!m) return String(t || '');
+  const mins = (Number(m[1]) * 60 + Number(m[2]) + 8 * 60) % 1440; // 台灣時間 UTC+8
+  return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+}
 const displayLabel = (status, mode) => {
   const step = STEPS.find(s => s.key === status);
   return step && step.delivery && isDelivery(mode) ? step.delivery.label : status;
@@ -210,7 +217,7 @@ function render(d, animate = true) {
   const cancelled = d.status === '已取消';
   const idx = Math.max(0, STEPS.findIndex(s => s.key === d.status));
   const steps = STEPS.map(s => (s.delivery && isDelivery(d.mode)) ? { ...s, ...s.delivery, key: s.key } : { ...s, label: s.key });
-  const where = isDelivery(d.mode) ? '冷凍宅配' : [d.mode, d.store, d.time && `預計 ${d.time}`].filter(Boolean).join('・');
+  const where = isDelivery(d.mode) ? '冷凍宅配' : [d.mode, d.store, d.time && `預計 ${fmtPickupTime(d.time)}`].filter(Boolean).join('・');
 
   const stepper = cancelled ? `
     <div class="flex items-center gap-3 rounded-2xl bg-wood-50 p-4 text-wood-500">
